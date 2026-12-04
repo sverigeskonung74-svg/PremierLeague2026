@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vem tror du vinner – Premier League 26/27</title>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0b1120;
+    --card: #1e293b;
+    --arsenal: #ef4444;
+    --arsenal-dark: #dc2626;
+    --accent: #3b82f6;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 16px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    max-width: 700px;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #f87171, #fbbf24);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+
+  #board {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    height: 420px;
+    margin: 0 auto;
+    background: rgba(30, 41, 59, 0.4);
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.5);
+    overflow: hidden;
+  }
+
+  .team {
+    position: absolute;
+    width: 210px;
+    height: 56px;
+    border: none;
+    border-radius: 12px;
+    background: #334155;
+    color: white;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 8px;
+    line-height: 1.2;
+  }
+
+  .team:hover {
+    background: #475569;
+    transform: translateY(-2px);
+  }
+
+  /* Arsenal ska sticka ut */
+  .team[data-team="Arsenal"] {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.4), 0 6px 15px rgba(239, 68, 68, 0.3);
+    z-index: 10;
+  }
+
+  .team[data-team="Arsenal"]:hover {
+    background: linear-gradient(135deg, #f87171, #dc2626);
+    transform: scale(1.03);
+  }
+
+  #message {
+    margin-top: 32px;
+    min-height: 70px;
+    font-size: clamp(1.2rem, 4vw, 1.7rem);
+    font-weight: 700;
+    text-align: center;
+    max-width: 700px;
+    line-height: 1.4;
+    padding: 0 10px;
+  }
+
+  .win-message {
+    color: #4ade80;
+    animation: pulse 0.6s ease;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(0.9); opacity: 0; }
+    70% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  canvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .footer {
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+  }
+
+  /* ===== MOBIL ===== */
+  @media (max-width: 700px) {
+    body {
+      padding: 16px 12px 30px;
+    }
+
+    #board {
+      height: 520px;
+      border-radius: 16px;
+    }
+
+    .team {
+      width: 155px;
+      height: 52px;
+      font-size: 0.82rem;
+      border-radius: 10px;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .team {
+      width: 140px;
+      height: 48px;
+      font-size: 0.78rem;
+    }
+
+    #board {
+      height: 560px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Vem vinner?</h1>
+  <p class="subtitle">
+    Klicka på det vinnande laget.<br>
+    Vem tror du vinner Premier League 2026/27?
+  </p>
+</div>
+
+<div id="board"></div>
+
+<div id="message"></div>
+
+<canvas id="fireworks"></canvas>
+
+<div class="footer">
+  Premier League 2026/27 • Endast för skoj
+</div>
+
+<script>
+const TEAM_NAMES = [
+  "AFC Bournemouth",
+  "Arsenal",
+  "Aston Villa",
+  "Brentford",
+  "Brighton & Hove Albion",
+  "Chelsea",
+  "Coventry City",
+  "Crystal Palace",
+  "Everton",
+  "Fulham",
+  "Hull City",
+  "Ipswich Town",
+  "Leeds United",
+  "Liverpool",
+  "Manchester City",
+  "Manchester United",
+  "Newcastle United",
+  "Nottingham Forest",
+  "Sunderland",
+  "Tottenham Hotspur"
+];
+
+const board = document.getElementById("board");
+const messageEl = document.getElementById("message");
+
+let COLS = 4;
+let BTN_W = 210;
+let BTN_H = 56;
+let GAP = 16;
+
+function updateLayout() {
+  const width = board.clientWidth;
+  if (width < 500) {
+    COLS = 2;
+    BTN_W = Math.min(155, (width - 40) / 2);
+  } else if (width < 750) {
+    COLS = 3;
+    BTN_W = Math.min(180, (width - 50) / 3);
+  } else {
+    COLS = 4;
+    BTN_W = 210;
+  }
+  BTN_H = window.innerWidth < 400 ? 48 : 56;
+  GAP = 14;
+}
+
+updateLayout();
+window.addEventListener("resize", () => {
+  updateLayout();
+  // Reposition all teams to new slots
+  Object.values(teamData).forEach((team, i) => {
+    const pos = slotPosition(team.homeSlot);
+    team.x = pos.x;
+    team.y = pos.y;
+    team.button.style.width = BTN_W + "px";
+    team.button.style.height = BTN_H + "px";
+  });
+});
+
+const SPEED = 0.13;
+let gameOver = false;
+let mouseX = -9999;
+let mouseY = -9999;
+
+document.addEventListener("mousemove", e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+// Touch support
+document.addEventListener("touchmove", e => {
+  if (e.touches.length > 0) {
+    mouseX = e.touches[0].clientX;
+    mouseY = e.touches[0].clientY;
+  }
+}, { passive: true });
+
+function slotPosition(index) {
+  const col = index % COLS;
+  const row = Math.floor(index / COLS);
+  const totalWidth = COLS * BTN_W + (COLS - 1) * GAP;
+  const offsetX = (board.clientWidth - totalWidth) / 2;
+
+  return {
+    x: offsetX + col * (BTN_W + GAP),
+    y: 20 + row * (BTN_H + GAP)
+  };
+}
+
+const teamData = {};
+
+TEAM_NAMES.forEach((team, index) => {
+  const btn = document.createElement("button");
+  btn.className = "team";
+  btn.textContent = team;
+  btn.dataset.team = team;
+  btn.style.width = BTN_W + "px";
+  btn.style.height = BTN_H + "px";
+
+  const start = slotPosition(index);
+  btn.style.left = start.x + "px";
+  btn.style.top = start.y + "px";
+
+  board.appendChild(btn);
+
+  teamData[team] = {
+    team,
+    button: btn,
+    homeSlot: index,
+    x: start.x,
+    y: start.y
+  };
+});
+
+let currentTarget = null;
+let previousTarget = null;
+
+function updateTarget() {
+  const element = document.elementFromPoint(mouseX, mouseY);
+  if (!element || !element.classList.contains("team")) return;
+
+  const team = element.dataset.team;
+  if (team === "Arsenal" || team === currentTarget) return;
+
+  previousTarget = currentTarget;
+  currentTarget = team;
+}
+
+function moveToward(value, target) {
+  return value + (target - value) * SPEED;
+}
+
+function updatePositions() {
+  if (gameOver) return;
+
+  updateTarget();
+
+  const arsenal = teamData["Arsenal"];
+
+  if (currentTarget) {
+    const target = teamData[currentTarget];
+    const targetHome = slotPosition(target.homeSlot);
+
+    arsenal.x = moveToward(arsenal.x, targetHome.x);
+    arsenal.y = moveToward(arsenal.y, targetHome.y);
+
+    if (previousTarget && previousTarget !== currentTarget) {
+      const old = teamData[previousTarget];
+      const oldHome = slotPosition(old.homeSlot);
+      old.x = moveToward(old.x, oldHome.x);
+      old.y = moveToward(old.y, oldHome.y);
+    }
+
+    const arsenalHome = slotPosition(arsenal.homeSlot);
+    target.x = moveToward(target.x, arsenalHome.x);
+    target.y = moveToward(target.y, arsenalHome.y);
+
+    const arrived =
+      Math.abs(arsenal.x - targetHome.x) < 4 &&
+      Math.abs(arsenal.y - targetHome.y) < 4;
+
+    if (arrived) {
+      const temp = arsenal.homeSlot;
+      arsenal.homeSlot = target.homeSlot;
+      target.homeSlot = temp;
+      previousTarget = currentTarget;
+      currentTarget = null;
+    }
+  }
+
+  Object.values(teamData).forEach(team => {
+    if (team.team !== "Arsenal" && team.team !== currentTarget) {
+      const home = slotPosition(team.homeSlot);
+      team.x = moveToward(team.x, home.x);
+      team.y = moveToward(team.y, home.y);
+    }
+
+    team.button.style.left = team.x + "px";
+    team.button.style.top = team.y + "px";
+  });
+
+  requestAnimationFrame(updatePositions);
+}
+
+updatePositions();
+
+// Click / Touch on Arsenal
+board.addEventListener("click", e => {
+  if (gameOver) return;
+
+  if (e.target.classList.contains("team") && e.target.dataset.team === "Arsenal") {
+    gameOver = true;
+
+    messageEl.innerHTML = `
+      <span class="win-message">
+        Du lyckades!<br>
+        Din gissning är registrerad – du tror på <strong>Arsenal</strong> som mästare 2026/27.
+      </span>
+    `;
+    startFireworks();
+  }
+});
+
+// Fireworks
+const canvas = document.getElementById("fireworks");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  canvas.width = innerWidth;
+  canvas.height = innerHeight;
+}
+resizeCanvas();
+window.addEventListener("resize", resizeCanvas);
+
+let particles = [];
+
+class Particle {
+  constructor(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.dx = (Math.random() - 0.5) * 12;
+    this.dy = (Math.random() - 0.5) * 12;
+    this.life = 90 + Math.random() * 40;
+    this.radius = Math.random() * 3 + 1.5;
+    this.color = color;
+  }
+
+  update() {
+    this.x += this.dx;
+    this.y += this.dy;
+    this.dy += 0.08;
+    this.life--;
+  }
+
+  draw() {
+    ctx.globalAlpha = Math.max(0, this.life / 100);
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function explode() {
+  const colors = ["#ef4444", "#fbbf24", "#22c55e", "#3b82f6", "#a855f7", "#ffffff", "#f97316"];
+  const x = Math.random() * canvas.width;
+  const y = Math.random() * canvas.height * 0.55;
+
+  for (let i = 0; i < 140; i++) {
+    particles.push(new Particle(x, y, colors[Math.floor(Math.random() * colors.length)]));
+  }
+}
+
+function animateFireworks() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles = particles.filter(p => p.life > 0);
+  particles.forEach(p => {
+    p.update();
+    p.draw();
+  });
+  requestAnimationFrame(animateFireworks);
+}
+animateFireworks();
+
+function startFireworks() {
+  explode();
+  const interval = setInterval(explode, 450);
+  setTimeout(() => clearInterval(interval), 9000);
+}
+</script>
+</body>
+</html>
